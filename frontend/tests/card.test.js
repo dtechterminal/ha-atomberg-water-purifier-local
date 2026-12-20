@@ -110,3 +110,20 @@ test('visual editor saves selection, title and analytics without YAML', async ()
   const title = editor.shadowRoot.querySelector('[data-key="title"]'); title.value = 'Kitchen water';
   title.dispatchEvent(new Event('change', { bubbles: true })); assert.equal(config.title, 'Kitchen water');
 });
+test('firmware without a sleep schedule shows no schedule controls', async () => {
+  const hass = fixture();
+  // The integration creates no schedule entities for firmware that doesn't report one
+  for (const key of ['sleep_schedule', 'sleep_start', 'sleep_end']) {
+    const index = hass.registry.findIndex(entry => entry.entity_id.endsWith(`_${key}`));
+    delete hass.states[hass.registry[index].entity_id];
+    hass.registry.splice(index, 1);
+  }
+  const card = await create(hass);
+  card.shadowRoot.querySelector('[data-tab="controls"]').click();
+  for (const key of ['sleep_schedule', 'sleep_start', 'sleep_end']) {
+    assert.equal(card.shadowRoot.querySelector(`[data-control="${key}"]`), null);
+  }
+  assert.ok(card.shadowRoot.querySelector('[data-control="display_sleep"]'));
+  assert.doesNotMatch(card.shadowRoot.textContent, /Sleep schedule/);
+  assert.match(card.shadowRoot.querySelector('.save-note').textContent, /^Changes are confirmed by the purifier\.$/);
+});

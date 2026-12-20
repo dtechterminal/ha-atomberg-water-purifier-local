@@ -13,7 +13,7 @@ The purifier must already be connected to your Wi-Fi. First-time Wi-Fi setup is 
 
 - Purification mode: RO + UV, Adaptive, three TasteTune ranges and Vacay.
 - Fallback purification mode and input TDS threshold.
-- Display sleep and a daily sleep schedule, including start and end times.
+- Display sleep and a daily sleep schedule, including start and end times (where the purifier's firmware reports a schedule).
 - Input and output TDS readings, in mg/L, updated every 10 seconds.
 - A **Refresh readings** button to request the device's latest readings immediately.
 - A connection sensor showing your local connection and the last successful read time.
