@@ -38,3 +38,29 @@ def test_only_purifier_beacons_are_discovered():
 def test_rejects_unsupported_or_incomplete_commands(command):
     with pytest.raises(ValueError):
         validate_command(command)
+
+
+def short_wire(length):
+    """A status cut to `length` fields, ending in END, as some W2 firmware sends."""
+    from helpers import WIRE_STATE
+    fields = WIRE_STATE.split(",")[:length - 1] + ["END"]
+    return json.dumps({"device_id": DEVICE, "message_id": "synthetic",
+                       "state_string": ",".join(fields)}).encode().hex().encode()
+
+
+def test_w2_without_sleep_schedule():
+    # Issue #1: this firmware stops after field 51, so there is no sleep schedule
+    device, state = decode_message(short_wire(53))
+    assert device == DEVICE
+    assert not state.has_sleep_schedule
+    assert state.settings == {"mode": 3, "fallback_mode": 2, "idle_sleep": 0,
+                              "tds_threshold": 250}
+    assert state.matches({"tds_threshold": 250})
+    # A schedule command can't be confirmed by a status without one
+    assert not state.matches({"sleep_mode": 0})
+    assert state.counter(44) == 1000000
+    assert decode_message(wire())[1].has_sleep_schedule
+
+
+def test_rejects_status_without_all_settings():
+    assert decode_message(short_wire(52)) is None

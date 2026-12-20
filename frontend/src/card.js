@@ -156,9 +156,9 @@ class AtombergPurifierCard extends HTMLElement {
       <label class="field"><span>Input TDS threshold <span class="unit">mg/L</span></span><input type="number" aria-label="Input TDS threshold" data-control="tds_threshold" min="${esc(threshold?.attributes.min ?? 100)}" max="${esc(threshold?.attributes.max ?? 300)}" step="${esc(threshold?.attributes.step ?? 1)}" value="${this._available('tds_threshold') ? esc(threshold.state) : ''}" ${this._disabled('tds_threshold') ? 'disabled' : ''}><small>In Adaptive mode, this decides which purification path to use.</small></label>
       <div class="section-label">Display & rest</div>
       ${this._toggle('display_sleep', 'Display sleep', 'Turn off the display while the purifier is idle.')}
-      ${this._toggle('sleep_schedule', 'Sleep schedule', 'Pause purification during a daily sleep window.')}
-      <div class="time-grid">${[['sleep_start', 'Sleep starts'], ['sleep_end', 'Sleep ends']].map(([key, title]) => `<label class="field"><span>${title}</span><input type="time" aria-label="${title}" data-control="${key}" value="${this._available(key) ? esc(this._state(key).state.slice(0, 5)) : ''}" ${this._disabled(key) || !scheduleOn ? 'disabled' : ''}></label>`).join('')}</div>
-      <p class="save-note">${scheduleOn ? 'Times follow your Home Assistant time zone.' : 'Enable Sleep schedule to change its times.'} Changes are confirmed by the purifier.</p>`;
+      ${this._entities.sleep_schedule ? `${this._toggle('sleep_schedule', 'Sleep schedule', 'Pause purification during a daily sleep window.')}
+      <div class="time-grid">${[['sleep_start', 'Sleep starts'], ['sleep_end', 'Sleep ends']].map(([key, title]) => `<label class="field"><span>${title}</span><input type="time" aria-label="${title}" data-control="${key}" value="${this._available(key) ? esc(this._state(key).state.slice(0, 5)) : ''}" ${this._disabled(key) || !scheduleOn ? 'disabled' : ''}></label>`).join('')}</div>` : ''}
+      <p class="save-note">${!this._entities.sleep_schedule ? '' : scheduleOn ? 'Times follow your Home Assistant time zone. ' : 'Enable Sleep schedule to change its times. '}Changes are confirmed by the purifier.</p>`;
   }
   _insights() {
     return `<div class="intro"><div><h3>Every litre counts.</h3><p>Lifetime readings from your purifier.</p></div><span class="beta">Beta</span></div>

@@ -30,6 +30,11 @@ SETTING_FIELDS = {
     "start_utc": 54,
     "stop_utc": 55,
 }
+SLEEP_KEYS = ("sleep_mode", "start_utc", "stop_utc")
+# A status ends with "END". Some W2 firmware omits everything from field 52 on,
+# the daily sleep schedule included; the other settings and counters come first.
+MIN_FIELDS = 53
+SLEEP_SCHEDULE_FIELDS = 57
 # Capacities recovered from the W2 app's filter-life calculation. These are
 # remaining-capacity estimates; replacement history and flow-based smoothing
 # are separate app inputs, not part of the local status record.
@@ -112,14 +117,21 @@ class State:
         return max(0, min(100, math.ceil((1 - value / capacity) * 100)))
 
     @property
+    def has_sleep_schedule(self) -> bool:
+        """Whether this firmware reports the daily sleep schedule."""
+        return len(self.fields) >= SLEEP_SCHEDULE_FIELDS
+
+    @property
     def settings(self) -> dict[str, int]:
-        return {key: int(self.fields[index]) for key, index in SETTING_FIELDS.items()}
+        return {key: int(self.fields[index]) for key, index in SETTING_FIELDS.items()
+                if self.has_sleep_schedule or key not in SLEEP_KEYS}
 
     def matches(self, expected: dict[str, int]) -> bool:
         actual = self.settings
         return all(
-            actual[key] % 86400 == value % 86400
-            if key in ("start_utc", "stop_utc") else actual[key] == value
+            key in actual and (
+                actual[key] % 86400 == value % 86400
+                if key in ("start_utc", "stop_utc") else actual[key] == value)
             for key, value in expected.items()
         )
 
@@ -137,7 +149,7 @@ def decode_message(data: bytes) -> tuple[str, State | None] | None:
             return None
         device_id = normalize_device_id(message["device_id"])
         fields = tuple(message["state_string"].split(","))
-        if len(fields) < 57 or fields[2] != "W2" or fields[-1] != "END":
+        if len(fields) < MIN_FIELDS or fields[2] != "W2" or fields[-1] != "END":
             return None
         for index, value in enumerate(fields[:-1]):
             # Optional counters are validated independently by counter().
@@ -151,10 +163,11 @@ def decode_message(data: bytes) -> tuple[str, State | None] | None:
         # Validate settings independently of the command's one-key restriction.
         for key in ("mode", "fallback_mode", "idle_sleep", "tds_threshold"):
             validate_command({key: settings[key]})
-        validate_command({key: settings[key] for key in ("sleep_mode", "start_utc", "stop_utc")}
-                         if settings["sleep_mode"] else {"sleep_mode": 0})
-        if not all(0 <= settings[k] <= 0xFFFFFFFF for k in ("start_utc", "stop_utc")):
-            return None
+        if state.has_sleep_schedule:
+            validate_command({key: settings[key] for key in SLEEP_KEYS}
+                             if settings["sleep_mode"] else {"sleep_mode": 0})
+            if not all(0 <= settings[k] <= 0xFFFFFFFF for k in ("start_utc", "stop_utc")):
+                return None
         return device_id, state
     except (ValueError, TypeError, KeyError, AttributeError, UnicodeError):
         return None

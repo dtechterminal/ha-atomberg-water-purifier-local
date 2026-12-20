@@ -27,3 +27,5 @@ The W2 status is a comma-separated record inside a hex-encoded JSON response. Se
 | Sleep end UTC epoch | 55 |
 
 Sleep schedule confirmation compares the time of day. The device can retain old dates in its epoch values. Unmapped fields are not assigned sensor names.
+
+Some W2 firmware sends a shorter record of 53 fields that stops after field 51, so it has no sleep schedule. The integration then creates no Sleep schedule, Sleep start or Sleep end entities, and the dashboard card hides those controls.

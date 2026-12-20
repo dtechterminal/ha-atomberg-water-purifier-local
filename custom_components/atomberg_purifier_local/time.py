@@ -7,6 +7,9 @@ from .entity import PurifierEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    # Some firmware doesn't report a sleep schedule
+    if not entry.runtime_data.data.has_sleep_schedule:
+        return
     async_add_entities([
         PurifierTime(entry.runtime_data, "start_utc", "Sleep start"),
         PurifierTime(entry.runtime_data, "stop_utc", "Sleep end"),

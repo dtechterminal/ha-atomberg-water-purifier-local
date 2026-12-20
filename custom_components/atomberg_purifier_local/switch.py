@@ -5,10 +5,12 @@ from .entity import PurifierEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([
-        PurifierSwitch(entry.runtime_data, "idle_sleep", "Display sleep"),
-        PurifierSwitch(entry.runtime_data, "sleep_mode", "Sleep schedule"),
-    ])
+    coordinator = entry.runtime_data
+    entities = [PurifierSwitch(coordinator, "idle_sleep", "Display sleep")]
+    # Some firmware doesn't report a sleep schedule
+    if coordinator.data.has_sleep_schedule:
+        entities.append(PurifierSwitch(coordinator, "sleep_mode", "Sleep schedule"))
+    async_add_entities(entities)
 
 
 class PurifierSwitch(PurifierEntity, SwitchEntity):
